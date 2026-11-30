@@ -72,6 +72,21 @@ struct ScenarioStatsTests {
         }
     }
 
+    @Test("Hitters added to the bottom of the order get lines of their own, not substitutes'",
+          .enabled(if: ScenarioEngine.isReady, ScenarioEngine.notReadyReason))
+    func addedHittersAreNotSubstitutes() throws {
+        let engine = try #require(ScenarioEngine.engine)
+        let scenario = try Scenarios.load("lineup-grows-to-eleven-and-cycles")
+        let log = engine.replay(scenario.game).log
+        let box = stats.boxScore(for: log)
+        let side = log.setup.away.name == "Mudcats" ? TeamSide.away : .home
+        let lines = side == .away ? box.away.batting : box.home.batting
+        // Spots ten and eleven were added during the game; their hitters are not indented.
+        let added = lines.filter { $0.batterIndex >= log.setup[side].battingOrder.count }
+        #expect(added.count == 2)
+        #expect(added.allSatisfy { !$0.isSubstitute })
+    }
+
     @Test("The sample game replayed by the rules engine gives the hand-written box score",
           .enabled(if: ScenarioEngine.isReady, ScenarioEngine.notReadyReason))
     func sampleGameThroughTheEngine() throws {

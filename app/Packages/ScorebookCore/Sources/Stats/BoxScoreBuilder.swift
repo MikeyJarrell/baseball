@@ -335,8 +335,9 @@ private struct GameTally {
         for (spot, slot) in order.slots.enumerated() {
             for player in slot.players where !listed.contains(player) {
                 listed.insert(player)
-                // A substitute is anyone who was not this spot's starter.
-                let starter = spot < startingOrder.count ? startingOrder[spot] : nil
+                // A substitute is anyone who was not this spot's starter. A spot added to the
+                // bottom of the order during the game starts with the hitter who was added.
+                let starter = spot < startingOrder.count ? startingOrder[spot] : slot.players.first
                 lines.append(battingLine(player, spot: spot, isSubstitute: player != starter, side: side))
 
                 // Right under a designated non-runner: anyone who ran for them without a

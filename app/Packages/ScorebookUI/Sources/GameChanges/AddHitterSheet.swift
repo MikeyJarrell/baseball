@@ -21,7 +21,6 @@ public struct AddHitterSheet: View {
     }
 
     @State private var pick: Pick?
-    @State private var showEveryone = false
     @State private var newNumber = ""
     @State private var newName = ""
     @State private var newBats: BattingSide?
@@ -75,7 +74,7 @@ public struct AddHitterSheet: View {
                                 selection: $newBats)
             }
 
-            if showEveryone {
+            if !everyoneElse.isEmpty {
                 SectionLabel("Someone else")
                 Card {
                     ForEach(Array(everyoneElse.enumerated()), id: \.element.id) { i, player in
@@ -84,8 +83,6 @@ public struct AddHitterSheet: View {
                                         isSelected: pick == .player(player.id)) { pick = .player(player.id) }
                     }
                 }
-            } else if !everyoneElse.isEmpty {
-                SomeoneElseButton { showEveryone = true }
             }
 
             InfoBox(whenTheyBat)
