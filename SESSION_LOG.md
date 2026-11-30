@@ -592,3 +592,18 @@ SESSLOG:[2026-10-26 10:45]
 
 ### Closed out October 26
 The repository was made public at Mikey’s request; nothing secret is in it (keys and certificates live outside Git on the Mac mini). Everything from these two days is on the phone and accepted to main.
+
+## [2026-11-29 16:45] The November 15 Swingers game corrected, and the app fixes from it
+SESSLOG:[2026-11-29 16:45]
+
+**Project(s):** baseball
+
+### Decisions
+- Games scored on teammates’ phones keep coming in by hand on Mikey’s return; phones will not send games to each other (Mikey, November 29).
+- Rosters asks “When did Blaize start pitching?” (Now, or From the first pitch) whenever it puts someone else at pitcher after the starter has thrown.
+- A batter called out for batting out of turn is scored as a putout by the catcher, charged to the batter who went up.
+- Erick walks up to Man! I Feel Like a Woman! (Shania Twain) from the start of the song.
+
+### Files
+- [modified] `app/Packages/ScorebookCore/Sources/Scoring/GameSession.swift`, `app/Packages/ScorebookCore/Tests/ScoringTests/StartingLineupEditTests.swift`, `app/Scorebook/GameScreen.swift`, `app/Packages/ScorebookUI/Sources/AtBatScreen/AtBatScreen.swift`, `app/Packages/ScorebookUI/Sources/GameChanges/PinchHitterSheet.swift`, `app/Packages/ScorebookUI/Sources/PregameScreens/BattingOrderStep.swift`, `app/Packages/ScorebookUI/Sources/PregameScreens/TheirLineupStep.swift`, `team/roster.csv`, `team/opponents.csv`, `team/schedule.md`, `plan/handoffs/setup-and-menu-rework.md`, `PROJECT_INDEX.md`, `OPEN_QUESTIONS.md`
+- The corrected game and the Swingers’ saved team copied onto the phone; the phone’s files from before are in `~/Dropbox/baseball/phone-backups/2026-11-29-160024-before-riptide-edits/`.

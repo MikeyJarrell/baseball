@@ -78,6 +78,19 @@ enum GameCover: Identifiable, Equatable {
     }
 }
 
+/// Both teams as Rosters handed them back, while the scorer is asked, team by team, whether a
+/// new starting pitcher pitched from the first pitch or comes in now.
+struct RosterQuestion {
+    var away: GameTeam
+    var home: GameTeam
+    /// Teams still to ask about, first one next.
+    var asking: [TeamSide]
+    /// Teams whose new pitcher comes in now.
+    var comingInNow: Set<TeamSide> = []
+
+    func team(_ side: TeamSide) -> GameTeam { side == .away ? away : home }
+}
+
 /// The game being scored.
 struct GameScreen: View {
     @Environment(AppModel.self) private var app
@@ -92,6 +105,9 @@ struct GameScreen: View {
     /// True right after Undo or Redo, so stepping back over a changeover does not start the
     /// warm-up song again.
     @State private var lastChangeWasUndo = false
+    /// Rosters handed back with a new starting pitcher after the starter has already thrown,
+    /// waiting on "From the first pitch" or "Now".
+    @State private var rosterQuestion: RosterQuestion?
 
     var body: some View {
         Group {
@@ -147,6 +163,13 @@ struct GameScreen: View {
         }
         .fullScreenCover(item: $cover) { shown in
             coverContent(shown)
+        }
+        .alert(rosterQuestion.map(rosterQuestionTitle) ?? "",
+               isPresented: Binding(get: { rosterQuestion != nil }, set: { _ in })) {
+            Button("Now") { answerRosterQuestion(comesInNow: true) }
+            Button("From the first pitch") { answerRosterQuestion(comesInNow: false) }
+        } message: {
+            Text(rosterQuestion.map(rosterQuestionMessage) ?? "")
         }
     }
 
@@ -330,7 +353,8 @@ struct GameScreen: View {
         case .lineups:
             LineupEditorPage(setup: session.setup, onDone: { away, home in
                 sheet = nil
-                Task { await applyRosters(away: away, home: home) }
+                let asking = TeamSide.allCases.filter { session.startingPitcherSwap(in: $0 == .away ? away : home, on: $0) != nil }
+                askOrApplyRosters(RosterQuestion(away: away, home: home, asking: asking))
             }, onCancel: { sheet = nil })
             .presentationDetents([.large])
             .interactiveDismissDisabled()
@@ -423,15 +447,52 @@ struct GameScreen: View {
         }
     }
 
+    /// Asks about the next team whose starting pitcher Rosters changed after he had thrown, once
+    /// the page has slid away; with nothing left to ask, puts the lineups into the game.
+    private func askOrApplyRosters(_ question: RosterQuestion) {
+        if question.asking.isEmpty {
+            Task { await applyRosters(away: question.away, home: question.home, comingInNow: question.comingInNow) }
+        } else {
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                rosterQuestion = question
+            }
+        }
+    }
+
+    /// "When did Blaize start pitching?"
+    private func rosterQuestionTitle(_ question: RosterQuestion) -> String {
+        guard let side = question.asking.first, let swap = session.startingPitcherSwap(in: question.team(side), on: side) else { return "" }
+        return "When did \(question.team(side).player(swap.replacement)?.displayName ?? "the new pitcher") start pitching?"
+    }
+
+    /// "Gaven Lejano has thrown 56 pitches."
+    private func rosterQuestionMessage(_ question: RosterQuestion) -> String {
+        guard let side = question.asking.first, let swap = session.startingPitcherSwap(in: question.team(side), on: side) else { return "" }
+        let pitches = session.situation.tally(for: swap.starter)?.pitches ?? 0
+        return "\(session.setup.player(swap.starter)?.displayName ?? "The starter") has thrown \(pitches) pitches."
+    }
+
+    /// Notes the answer for the first team asked about, then asks about the next or applies.
+    private func answerRosterQuestion(comesInNow: Bool) {
+        guard var question = rosterQuestion, let side = question.asking.first else { return }
+        rosterQuestion = nil
+        question.asking.removeFirst()
+        if comesInNow { question.comingInNow.insert(side) }
+        askOrApplyRosters(question)
+    }
+
     /// Puts the lineups fixed on Rosters into the game, one team at a time, and saves anyone
-    /// new to their saved team.
-    private func applyRosters(away: GameTeam, home: GameTeam) async {
+    /// new to their saved team. A team in `comingInNow` keeps its starting pitcher, and the new
+    /// pitcher comes in now with a pitching change.
+    private func applyRosters(away: GameTeam, home: GameTeam, comingInNow: Set<TeamSide> = []) async {
+        lastChangeWasUndo = false
         for (side, team) in [(TeamSide.away, away), (.home, home)] {
             let before = session.setup[side]
             guard team.roster != before.roster || team.battingOrder != before.battingOrder || team.defense != before.defense
                     || team.designatedNonRunners != before.designatedNonRunners || team.fieldingRotations != before.fieldingRotations
             else { continue }
-            guard await session.editStartingLineup(team, on: side) else { return }
+            guard await session.editStartingLineup(team, on: side, pitcherTakesOverNow: comingInNow.contains(side)) else { return }
             for player in team.roster where before.player(player.id) != player && !player.isUnnamed {
                 await app.updateSavedPlayer(player, teamID: team.teamID)
             }
@@ -497,6 +558,12 @@ struct GameScreen: View {
         if old[ourSideOrAway].currentBatter != new[ourSideOrAway].currentBatter { cueOurNextHitter() }
         let tookTheField = takingTheField(new) && !takingTheField(old)
         if tookTheField, !lastChangeWasUndo { playWarmUp() }
+        // A new pitcher of ours, in the middle of an inning or before it starts: his warm-up song.
+        if !tookTheField, !lastChangeWasUndo, let ours = session.setup.ourSide,
+           new.fieldingSide == ours, old.fieldingSide == ours, !new.isFinal,
+           let pitcher = new[ours].pitcher, pitcher != old[ours].pitcher {
+            playWarmUp()
+        }
         // Back at bat after all (a dropped third strike that turned the third out around, an
         // Undo or a fix stepping back over the changeover): the warm-up song stops and our
         // hitter's walk-up song is ready again.

@@ -147,8 +147,14 @@ struct TheirLineupStep: View {
             }
             ForEach(bench) { player in
                 HStack(spacing: Spacing.medium) {
-                    Text(PregameWording.theirHitter(player)).font(ScorebookFont.headline)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    // Tapping the name opens their name and number to fix, batting or not.
+                    Button { editing = player } label: {
+                        Text(PregameWording.theirHitter(player)).font(ScorebookFont.headline)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Edit name and number"))
                     Button { draft.theirs.addToNamedOrder(player.id) } label: { Label("Bat", systemImage: "plus") }
                         .buttonStyle(ChipStyle())
                         .accessibilityLabel(Text("Add \(player.displayName) to the batting order"))

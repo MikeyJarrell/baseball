@@ -53,9 +53,14 @@ public struct PinchHitterSheet: View {
         state.eligibleToReenter.filter { $0.spotIndex == spot && $0.player != batter }.map(\.player)
     }
 
-    /// The bench, less anyone already listed under "Can re-enter".
+    /// The bench, then fielders who do not bat (a pitcher who does not hit, say), less anyone
+    /// already listed under "Can re-enter". Batting and fielding are separate lists [9.5 C], so a
+    /// fielder may pinch-hit.
     private var bench: [Player] {
-        context.bench(side).filter { !reentering.contains($0.id) }
+        // Never in the batting order: someone who batted earlier comes back only as a starter.
+        let everBatted = Set(state.battingOrder.slots.flatMap(\.players))
+        let fieldingOnly = context.team(side).roster.filter { context.inField(side).contains($0.id) && !everBatted.contains($0.id) }
+        return (context.bench(side) + fieldingOnly).filter { !reentering.contains($0.id) }
     }
 
     /// Everyone else on the roster, for "Someone else".
@@ -88,7 +93,7 @@ public struct PinchHitterSheet: View {
                 SectionLabel("Bench")
                 Card {
                     ForEach(bench) { player in
-                        row(player.id, detail: [batsText(player)])
+                        row(player.id, detail: [state.position(of: player.id).map { "Playing \($0.name)" }, batsText(player)])
                         RowDivider()
                     }
                     OptionRow(title: "New hitter",

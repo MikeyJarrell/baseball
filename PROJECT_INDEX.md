@@ -1,6 +1,6 @@
 # Baseball — project dashboard
 
-**Last reviewed:** October 25, 2026
+**Last reviewed:** November 29, 2026
 
 | Item | Status |
 |---|---|
@@ -25,6 +25,7 @@
 | Matthew Glatt’s iPhone | Second TestFlight tester (biggio330@aol.com), invited and added to the “Team” test group October 10; waiting on him to install. Build 202610101443 uploaded October 10 with an App Store Connect key, which `tools/upload_to_testflight.sh` now uses, so uploads no longer depend on Xcode’s sign-in; his invitation was resent twice that evening ([plan](plan/share-with-teammate.md)) |
 | Setup and game menu rework | Built October 25: names on the fielders diamond and a full-screen player grid; both teams get the same batting order (non-runners, New player) and fielders screens; Skip on every setup screen; an announcer step for hitters with no recorded name; a full-screen game menu (game details, rosters, manual adjustment, music and PA, exit game, with Delete); Rosters uses the setup screens mid-game, with plays following each batting spot; play fixing only under Manual adjustment; Resume on a finished game’s box score ([handoff](plan/handoffs/setup-and-menu-rework.md)). All tests pass; all of it on the phone since October 26 |
 | Soundboard and post-game check | Built October 26: a speaker button beside the song button opens 11 sounds from `team/soundboard.csv`; `tools/publish_stats.sh` stops on unlikely scoring until each finding is confirmed. Box scores print first initials and leave out who made errors. On the phone; site republished |
+| Fixes from the November 15 game | Built November 29: Rosters asks whether a new pitcher put in there pitched from the first pitch or comes in now; a pitcher brought in mid-inning gets his warm-up song; fielders who do not bat can pinch-hit; anyone not batting can have their name and number fixed; Erick walks up to Man! I Feel Like a Woman! The game itself corrected ([handoff](plan/handoffs/setup-and-menu-rework.md)) |
 | Rosters | Read from the league site October 25: Ed Hunter (#27) joined us; six opponents’ players added; the Huskies added for the playoffs. On the phone, with Ed’s songs and his recorded name |
 
 No deadlines have been assigned.
