@@ -242,8 +242,9 @@ struct AtBatInfo {
 
     /// What goes in the song spot along the bottom edge.
     var songSpot: SongSpot {
-        // At the changeover when our team takes the field: our pitcher's warm-up song.
-        if situation.isBetweenHalfInnings, weAreFielding, let pitcher {
+        // At the changeover when our team takes the field, or when a new pitcher of ours has
+        // yet to throw a pitch: his warm-up song.
+        if situation.isBetweenHalfInnings || (pitcherTally?.pitches ?? 0) == 0, weAreFielding, let pitcher {
             if let id = pitcher.warmUpSongID {
                 return .warmUp(pitcher, title: songs.song(id)?.title ?? "Warm-up song")
             }

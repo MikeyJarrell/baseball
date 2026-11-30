@@ -12,6 +12,7 @@ San Diego Adult Baseball League, Sunday 18A division. From the [league’s Diamo
 | October 18 | 9:00 AM | Riptide | Away | Chollas | Stopped after 3½ innings, down 1–2: the field was not reserved. Resume or replay undecided |
 | October 25 | 9:00 AM | El Cajones | Home | Chollas | |
 | November 1 | 9:00 AM | Lemon Grove Athletics | Home | Hilton Head | |
+| November 15 | 1:00 PM | Clairemont Swingers | Home | | Lost 6–13 |
 
 The October 4 game starts at 1:00 PM, not the usual 9:00, so its three-hour time limit runs to 4:00 PM.
 

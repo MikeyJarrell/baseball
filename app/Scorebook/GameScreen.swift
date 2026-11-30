@@ -424,14 +424,16 @@ struct GameScreen: View {
     }
 
     /// Puts the lineups fixed on Rosters into the game, one team at a time, and saves anyone
-    /// new to their saved team.
+    /// new to their saved team. Someone else put at pitcher after the starter has thrown comes
+    /// in now, with a pitching change; the starter keeps his innings.
     private func applyRosters(away: GameTeam, home: GameTeam) async {
+        lastChangeWasUndo = false
         for (side, team) in [(TeamSide.away, away), (.home, home)] {
             let before = session.setup[side]
             guard team.roster != before.roster || team.battingOrder != before.battingOrder || team.defense != before.defense
                     || team.designatedNonRunners != before.designatedNonRunners || team.fieldingRotations != before.fieldingRotations
             else { continue }
-            guard await session.editStartingLineup(team, on: side) else { return }
+            guard await session.editStartingLineup(team, on: side, pitcherTakesOverNow: true) else { return }
             for player in team.roster where before.player(player.id) != player && !player.isUnnamed {
                 await app.updateSavedPlayer(player, teamID: team.teamID)
             }
