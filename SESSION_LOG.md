@@ -600,10 +600,11 @@ SESSLOG:[2026-11-29 16:45]
 
 ### Decisions
 - Games scored on teammates’ phones keep coming in by hand on Mikey’s return; phones will not send games to each other (Mikey, November 29).
-- Rosters asks “When did Blaize start pitching?” (Now, or From the first pitch) whenever it puts someone else at pitcher after the starter has thrown.
+- Once the starter has thrown, someone else put at pitcher on Rosters comes in now, with no question (Mikey, November 29). A warm-up song for a pitcher brought in mid-inning plays only when tapped. Player lists show everyone, with no “Someone else” button.
 - A batter called out for batting out of turn is scored as a putout by the catcher, charged to the batter who went up.
 - Erick walks up to Man! I Feel Like a Woman! (Shania Twain) from the start of the song.
 
 ### Files
 - [modified] `app/Packages/ScorebookCore/Sources/Scoring/GameSession.swift`, `app/Packages/ScorebookCore/Tests/ScoringTests/StartingLineupEditTests.swift`, `app/Scorebook/GameScreen.swift`, `app/Packages/ScorebookUI/Sources/AtBatScreen/AtBatScreen.swift`, `app/Packages/ScorebookUI/Sources/GameChanges/PinchHitterSheet.swift`, `app/Packages/ScorebookUI/Sources/PregameScreens/BattingOrderStep.swift`, `app/Packages/ScorebookUI/Sources/PregameScreens/TheirLineupStep.swift`, `team/roster.csv`, `team/opponents.csv`, `team/schedule.md`, `plan/handoffs/setup-and-menu-rework.md`, `PROJECT_INDEX.md`, `OPEN_QUESTIONS.md`
+- The new app and Erick’s song installed, and mikeyjarrell.com/dogs/ republished after Mikey confirmed the post-game findings (both runs from first stand; the Swingers’ starter stays unknown).
 - The corrected game and the Swingers’ saved team copied onto the phone; the phone’s files from before are in `~/Dropbox/baseball/phone-backups/2026-11-29-160024-before-riptide-edits/`.

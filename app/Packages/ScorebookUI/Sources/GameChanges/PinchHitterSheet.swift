@@ -25,7 +25,6 @@ public struct PinchHitterSheet: View {
     }
 
     @State private var pick: Pick?
-    @State private var showEveryone = false
     @State private var newNumber = ""
     @State private var newName = ""
     @State private var newBats: BattingSide?
@@ -110,7 +109,7 @@ public struct PinchHitterSheet: View {
                                     selection: $newBats)
                 }
 
-                if showEveryone {
+                if !everyoneElse.isEmpty {
                     SectionLabel("Someone else")
                     Card {
                         ForEach(Array(everyoneElse.enumerated()), id: \.element.id) { i, player in
@@ -118,8 +117,6 @@ public struct PinchHitterSheet: View {
                             row(player.id, detail: [whereNow(player.id)])
                         }
                     }
-                } else if !everyoneElse.isEmpty {
-                    SomeoneElseButton { showEveryone = true }
                 }
 
                 SectionLabel("Nobody to bat")

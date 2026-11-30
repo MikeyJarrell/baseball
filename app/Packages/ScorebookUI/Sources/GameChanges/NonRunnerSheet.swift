@@ -32,8 +32,6 @@ public struct NonRunnerSheet: View {
 
     @State private var pick: Pick?
     @State private var showPinchRunners = false
-    @State private var showEveryone = false
-    @State private var showEveryonePinch = false
 
     /// The designated non-runner on base.
     private let nonRunner: PlayerID?
@@ -116,7 +114,7 @@ public struct NonRunnerSheet: View {
             }
         }
 
-        if showEveryone {
+        if !everyoneElse.isEmpty {
             SectionLabel("Someone else")
             Card {
                 ForEach(Array(everyoneElse.enumerated()), id: \.element.id) { i, player in
@@ -125,8 +123,6 @@ public struct NonRunnerSheet: View {
                                     isSelected: pick == .runner(player.id)) { pick = .runner(player.id) }
                 }
             }
-        } else {
-            SomeoneElseButton { showEveryone = true }
         }
 
         if showPinchRunners {
@@ -142,7 +138,7 @@ public struct NonRunnerSheet: View {
             }
             // Anyone else on the roster may pinch-run too; the scorer decides.
             let others = everyoneElse.filter { player in !context.bench(side).contains { $0.id == player.id } }
-            if showEveryonePinch {
+            if !others.isEmpty {
                 SectionLabel("Someone else to pinch-run")
                 Card {
                     ForEach(Array(others.enumerated()), id: \.element.id) { i, player in
@@ -151,8 +147,6 @@ public struct NonRunnerSheet: View {
                                         isSelected: pick == .pinchRunner(player.id)) { pick = .pinchRunner(player.id) }
                     }
                 }
-            } else if !others.isEmpty {
-                SomeoneElseButton { showEveryonePinch = true }
             }
         }
 

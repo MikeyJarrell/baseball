@@ -413,26 +413,6 @@ struct ChipStyle: ButtonStyle {
     }
 }
 
-/// The outlined "Someone else" button that opens the full list.
-struct SomeoneElseButton: View {
-    var title: String = "Someone else"
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(ScorebookFont.headline)
-                .foregroundStyle(ScorebookColor.highlight)
-                .frame(maxWidth: .infinity, minHeight: Spacing.minimumTapSize + 4)
-                .background(ScorebookColor.surface, in: RoundedRectangle(cornerRadius: Spacing.cornerRadius + 2, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Spacing.cornerRadius + 2, style: .continuous)
-                    .strokeBorder(ScorebookColor.divider, lineWidth: 1.5))
-        }
-        .buttonStyle(RowPressStyle())
-        .padding(.top, Spacing.small + 2)
-    }
-}
-
 /// A big gray button, for the second choice under a primary one ("Keep playing").
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

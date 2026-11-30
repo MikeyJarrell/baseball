@@ -497,10 +497,9 @@ public final class GameSession {
     }
 
     /// When the Rosters page puts someone else at pitcher in a team's starting lineup after the
-    /// starter has already thrown: the starter and the new pitcher. The scorer may mean either
-    /// that the new pitcher was pitching from the start (a late or wrong lineup card) or that he
-    /// is coming in now, so the app asks. Nothing when the starting pitcher is unchanged, or
-    /// the starter has not thrown a pitch.
+    /// starter has already thrown: the starter and the new pitcher, who comes in now. (An unknown
+    /// starter named later is the same player renamed, not a swap.) Nothing when the starting
+    /// pitcher is unchanged, or the starter has not thrown a pitch.
     public func startingPitcherSwap(in team: GameTeam, on side: TeamSide) -> (starter: PlayerID, replacement: PlayerID)? {
         guard let starter = game.setup[side].startingPitcher,
               let replacement = team.startingPitcher, replacement != starter,

@@ -16,7 +16,6 @@ public struct PinchRunnerSheet: View {
 
     @State private var base: Base?
     @State private var pick: PlayerID?
-    @State private var showEveryone = false
 
     /// - Parameters:
     ///   - context: The game's setup and the situation now.
@@ -66,7 +65,7 @@ public struct PinchRunnerSheet: View {
                     }
                 }
 
-                if showEveryone {
+                if !everyoneElse.isEmpty {
                     SectionLabel("Someone else")
                     Card {
                         ForEach(Array(everyoneElse.enumerated()), id: \.element.id) { i, player in
@@ -75,8 +74,6 @@ public struct PinchRunnerSheet: View {
                                             look: look, isSelected: pick == player.id) { pick = player.id }
                         }
                     }
-                } else if !everyoneElse.isEmpty {
-                    SomeoneElseButton { showEveryone = true }
                 }
             }
         } footer: {
