@@ -1,24 +1,24 @@
-// Step two of six: our batting order. Who bats and in what order, the designated non-runners,
+// Step three of seven: our batting order. Who bats and in what order, the designated non-runners,
 // and the bench. Where everyone fields is the next step, because hitters can skip the field and
 // fielders can skip batting.
 //
 // - The batting order: any number of hitters, dragged into order (or moved with VoiceOver's
 //   actions), a minus button to take someone out, and the non-runner switch. The league allows
 //   two designated non-runners; the header says "1 of 2", and a third asks first, then is allowed.
-// - "Add to batting order": chips of everyone not batting.
-// - The bench: everyone who neither bats nor fields, each with a "Bat" button.
+// - Not batting: everyone else, fielders who do not bat with their position, each with a "Bat"
+//   button. Tapping any name, batting or not, opens their name and number to fix.
 
 import SwiftUI
 import Model
 import DesignSystem
 
-/// The second pregame step: our batting order and bench.
+/// The third pregame step: our batting order and bench.
 struct BattingOrderStep: View {
     @Binding var draft: PregameDraft
     var onNext: () -> Void
 
-    /// Whether the "Add to batting order" chips are showing.
-    @State private var addOpen = false
+    /// The player whose name and number are open to fix.
+    @State private var editing: Player?
     /// A hitter waiting on the "past the league's limit" question.
     @State private var pendingNonRunner: PlayerID?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -26,11 +26,14 @@ struct BattingOrderStep: View {
     private var lineup: OurLineup { draft.ours }
 
     var body: some View {
-        StepPage(step: 2, title: "Batting order", buttonTitle: "Next: fielders",
+        StepPage(step: .ours, title: "Batting order", buttonTitle: "Next: fielders",
                  blockedReason: lineup.battingOrder.isEmpty ? "Add at least one hitter." : nil,
                  onButton: onNext) {
             battingOrderSection
             benchSection
+        }
+        .sheet(item: $editing) { player in
+            PlayerEditSheet(player: player, onSave: { draft.ours.update($0); editing = nil }, onCancel: { editing = nil })
         }
         .confirmationDialog(pastLimitTitle, isPresented: Binding(get: { pendingNonRunner != nil },
                                                                  set: { if !$0 { pendingNonRunner = nil } }),
@@ -63,32 +66,7 @@ struct BattingOrderStep: View {
             }
             .onMove { draft.ours.moveInOrder(fromOffsets: $0, toOffset: $1) }
 
-            AddRow(title: "Add to batting order", systemImage: addOpen ? "xmark" : "plus") { addOpen.toggle() }
-                .cardRow()
-                .moveDisabled(true)
-            if addOpen {
-                Group {
-                    if lineup.notBatting.isEmpty {
-                        Text("Everyone is already batting.")
-                            .font(ScorebookFont.body)
-                            .foregroundStyle(ScorebookColor.textSecondary)
-                    } else {
-                        FlowLayout {
-                            ForEach(lineup.notBatting) { player in
-                                Button {
-                                    draft.ours.addToOrder(player.id)
-                                } label: {
-                                    Text(player.lastName) + Text(chipPosition(player.id)).foregroundStyle(ScorebookColor.textSecondary)
-                                }
-                                .buttonStyle(ChipStyle())
-                                .accessibilityLabel(Text("Add \(player.displayName) to the batting order"))
-                            }
-                        }
-                    }
-                }
-                .cardRow()
-                .moveDisabled(true)
-            }
+            NewPlayerRow { number, name in draft.ours.addNewPlayer(name: name, number: number) }
         } header: {
             SectionHeader(title: "Batting order · \(lineup.battingOrder.count)",
                           trailing: Text("Non-runners ") + Text("\(lineup.nonRunners.count) of \(draft.nonRunnerLimit)")
@@ -101,14 +79,20 @@ struct BattingOrderStep: View {
     private func hitterRow(_ player: Player, spot: Int) -> some View {
         let isNonRunner = lineup.isNonRunner(player.id)
         // The name and where they field.
-        let name = VStack(alignment: .leading, spacing: 2) {
-            (Text(player.displayName) + Text(player.number.map { "  #\($0)" } ?? "").foregroundStyle(ScorebookColor.textSecondary))
-                .font(ScorebookFont.headline)
-            Text(PregameWording.fieldingLine(for: player.id, in: lineup))
-                .font(ScorebookFont.caption)
-                .foregroundStyle(ScorebookColor.textSecondary)
+        // Tapping the name opens their name, number and batting side to fix.
+        let name = Button { editing = player } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                (Text(player.displayName) + Text(player.number.map { "  #\($0)" } ?? "").foregroundStyle(ScorebookColor.textSecondary))
+                    .font(ScorebookFont.headline)
+                Text(PregameWording.fieldingLine(for: player.id, in: lineup))
+                    .font(ScorebookFont.caption)
+                    .foregroundStyle(ScorebookColor.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Edit name and number"))
         // The non-runner switch and the minus button.
         let buttons = HStack(spacing: Spacing.small) {
             Button(isNonRunner ? "Non-runner" : "Runs") { tapNonRunner(player.id) }
@@ -162,24 +146,34 @@ struct BattingOrderStep: View {
 
     private var benchSection: some View {
         Section {
-            if lineup.bench.isEmpty {
-                Text("Everyone is batting or fielding.")
+            if lineup.notBatting.isEmpty {
+                Text("Everyone is batting.")
                     .font(ScorebookFont.body)
                     .foregroundStyle(ScorebookColor.textSecondary)
                     .cardRow()
             }
-            ForEach(lineup.bench) { player in
+            ForEach(lineup.notBatting) { player in
                 HStack(spacing: Spacing.medium) {
                     PlayerNumberBadge(PregameWording.badge(player), look: .ours, size: 36)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(player.displayName).font(ScorebookFont.headline)
-                        if let position = lineup.alternatePosition(of: player.id) {
-                            Text("\(PregameWording.positionName(position)), even innings")
-                                .font(ScorebookFont.caption)
-                                .foregroundStyle(ScorebookColor.textSecondary)
+                    // Tapping the name opens their name and number to fix, batting or not.
+                    Button { editing = player } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(player.displayName).font(ScorebookFont.headline)
+                            if let position = lineup.position(of: player.id) {
+                                Text(PregameWording.positionName(position))
+                                    .font(ScorebookFont.caption)
+                                    .foregroundStyle(ScorebookColor.textSecondary)
+                            } else if let position = lineup.alternatePosition(of: player.id) {
+                                Text("\(PregameWording.positionName(position)), even innings")
+                                    .font(ScorebookFont.caption)
+                                    .foregroundStyle(ScorebookColor.textSecondary)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Edit name and number"))
                     Button {
                         draft.ours.addToOrder(player.id)
                     } label: {
@@ -192,7 +186,7 @@ struct BattingOrderStep: View {
                 .cardRow()
             }
         } header: {
-            SectionHeader(title: "Bench")
+            SectionHeader(title: "Not batting")
         }
     }
 }

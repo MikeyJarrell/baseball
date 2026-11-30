@@ -75,7 +75,8 @@ final class AppModel {
         isUITest = launch.isUITest
         do {
             let folders = try launch.folders()
-            // A TestFlight copy carries the team; put it in place the first time it opens.
+            // A TestFlight copy carries the team and the season's finished games: the team is
+            // put in place the first time it opens, and each game the first time it is offered.
             if !launch.isUITest { try StarterTeam.installIfNeeded(into: folders.data) }
             let storage = try FileStorage(dataFolder: folders.data, backupsFolder: folders.backups)
             self.storage = storage
@@ -236,6 +237,28 @@ final class AppModel {
             _ = try await storage.makeBackup()
         } catch {
             problem = "The game is saved, but the backup after it could not be written. Make one from Backups on the home screen. (\(error.localizedDescription))"
+        }
+    }
+
+    /// Takes back the end of a finished game, so it can be scored again from where it stopped:
+    /// a game postponed partway through and picked up on another day. Refused while another
+    /// game is in progress, since one game is scored at a time.
+    func reopenGame(_ id: GameID) async -> Bool {
+        guard let storage else { return false }
+        if let session, !session.isFinished, session.game.id != id {
+            problem = "A game is still in progress. End it first."
+            return false
+        }
+        do {
+            var game = try await storage.loadGame(id)
+            while let last = game.events.last, case .endOfGame = last.kind { game.events.removeLast() }
+            try await storage.saveGame(game)
+            session = await GameSession.resume(game, storage: storage, engine: engine, stats: stats)
+            await reloadGames()
+            return true
+        } catch {
+            problem = "The game could not be reopened. (\(error.localizedDescription))"
+            return false
         }
     }
 

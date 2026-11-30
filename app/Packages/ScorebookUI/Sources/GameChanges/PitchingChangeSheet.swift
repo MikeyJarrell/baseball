@@ -28,7 +28,6 @@ public struct PitchingChangeSheet: View {
     }
 
     @State private var pick: Pick?
-    @State private var showEveryone = false
     @State private var newNumber = ""
     @State private var newName = ""
     @State private var newHand: Hand?
@@ -116,16 +115,12 @@ public struct PitchingChangeSheet: View {
             }
 
             if !everyoneElse.isEmpty {
-                if showEveryone {
-                    SectionLabel("Someone else")
-                    Card {
-                        ForEach(Array(everyoneElse.enumerated()), id: \.element.id) { i, player in
-                            if i > 0 { RowDivider() }
-                            row(for: player.id, detail: ["Already pitched today"])
-                        }
+                SectionLabel("Someone else")
+                Card {
+                    ForEach(Array(everyoneElse.enumerated()), id: \.element.id) { i, player in
+                        if i > 0 { RowDivider() }
+                        row(for: player.id, detail: ["Already pitched today"])
                     }
-                } else {
-                    SomeoneElseButton { showEveryone = true }
                 }
             }
 

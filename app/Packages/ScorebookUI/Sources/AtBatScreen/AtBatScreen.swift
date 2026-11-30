@@ -77,8 +77,19 @@ public enum AtBatAction: Equatable, Sendable {
     case playWarmUp(Player)
     /// Open the game details: date, start time, innings, home and away.
     case openGameDetails
+    /// Open the soundboard: songs and sound effects for breaks in the game.
+    case openSoundboard
+    /// Open the play-by-play to fix any play or pitch (the game menu's Manual adjustment).
+    case openPlayFixing
+    /// Open both teams' lineups and rosters, to finish entering them after a rushed start.
+    case openLineups
+    /// Delete this game, after the scorer confirmed. Nothing of it is kept but the backup.
+    case deleteGame
     /// Open the warm-up songs for our pitcher: pick more, or play a different one now.
     case pickWarmUpSongs(Player)
+    /// Keep the playing walk-up song going past its length, for a delay before the at-bat (the
+    /// "Extend" button beside a playing song). It then plays until it is faded.
+    case keepSongPlaying
     /// Stop whatever is playing now (a tap on a playing song button). It fades out over two
     /// seconds; a second tap while it fades stops it at once.
     case stopSong
@@ -96,6 +107,8 @@ public enum SongPlayback: Equatable, Sendable {
     case introduction
     /// The walk-up song is playing and fades out by itself at `endsAt`. The button counts down.
     case song(endsAt: Date)
+    /// The walk-up is being kept playing past its length. It plays until it is faded.
+    case keptPlaying
     /// Our pitcher's warm-up song is playing. It plays until stopped or the first pitch.
     case warmUp
 }
@@ -229,8 +242,9 @@ struct AtBatInfo {
 
     /// What goes in the song spot along the bottom edge.
     var songSpot: SongSpot {
-        // At the changeover when our team takes the field: our pitcher's warm-up song.
-        if situation.isBetweenHalfInnings, weAreFielding, let pitcher {
+        // At the changeover when our team takes the field, or when a new pitcher of ours has
+        // yet to throw a pitch: his warm-up song.
+        if situation.isBetweenHalfInnings || (pitcherTally?.pitches ?? 0) == 0, weAreFielding, let pitcher {
             if let id = pitcher.warmUpSongID {
                 return .warmUp(pitcher, title: songs.song(id)?.title ?? "Warm-up song")
             }
@@ -296,7 +310,7 @@ struct AtBatLayout: View {
             }
         )
         .accessibilityAction(named: Text("Box score")) { onAction(.openBoxScore) }
-        .sheet(isPresented: $showingMenu) {
+        .fullScreenCover(isPresented: $showingMenu) {
             GameMenuSheet(info: info) { action in
                 showingMenu = false
                 if let action { onAction(action) }
@@ -361,10 +375,11 @@ struct AtBatLayout: View {
     /// Hands back a tap from the buttons. A pitch, a ball in play or an intentional walk is
     /// the first pitch of the moment, so it also fades the warm-up song, and the walk-up song
     /// when "fade on the first pitch" is switched on and the batter has not had a pitch yet.
+    /// A walk-up song being kept playing has no end of its own, so any pitch fades it.
     private func recordWithFade(_ action: AtBatAction) {
         if action.isPitchLike {
             switch info.songPlayback {
-            case .warmUp:
+            case .warmUp, .keptPlaying:
                 onAction(.fadeOutSong)
             case .introduction, .song:
                 if info.settings.fadeSongOnFirstPitch && info.situation.count == .fresh { onAction(.fadeOutSong) }

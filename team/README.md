@@ -24,7 +24,11 @@ To find the album audio for a request, search YouTube Music from the command lin
 ~/.stacher/youtube-dl --flat-playlist --playlist-end 3 --print "%(id)s | %(title)s" "https://music.youtube.com/search?q=low+rider+war#songs"
 ```
 
-When a player wants a particular line heard, find when it is sung with `mlx_whisper` (installed in Anaconda) on the first minute of the track, using `--word-timestamps True`, and set the hook just before the line. The announcer finishes as the song reaches its hook, so the line then comes in clear.
+When a player wants a particular line heard, find when it is sung with `mlx_whisper` (installed in Anaconda) on the first minute of the track, using `--word-timestamps True`, and set the hook just before the line. The song reaches its hook a second and a half after the announcer finishes, at full volume, so the line then comes in clear.
+
+## Soundboard
+
+[soundboard.csv](soundboard.csv) lists the soundboard’s sounds in the order the app shows them: the name, the artist, the source, and `start`, where in the track it begins (“Easy as 1-2-3” starts at 1:14, on the line). `python3 tools/walkup_songs.py` keeps each whole track as `sound-<name>.m4a` and fills in `file`; `tools/load_team.sh` puts them on the phone. In a game, the speaker button beside the song button opens the soundboard: a tap plays a sound, a second tap or the next pitch fades it.
 
 ## Announcer introductions
 

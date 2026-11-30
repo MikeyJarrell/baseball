@@ -427,3 +427,184 @@ SESSLOG:[2026-10-06 14:38]
 
 ### Context
 Mikey’s developer account turned out to be paid already (team 2U9RH88978; its signing permission runs a year), so the weekly reinstall is over and the docs now say so. The first upload failed until Mikey registered the bundle id and created the App Store Connect page; his Apple account was locked partway and he unlocked it. Build 202610061426 is uploaded, Erick is invited and has his instructions; the last step is adding him to the internal test group after he accepts, which only Mikey can do because it needs his sign-in. New copies can only be uploaded from the Mac mini.
+---
+
+## [2026-10-10 14:57] Erick added to the Scorebook’s TestFlight group
+SESSLOG:[2026-10-10 14:57]
+
+**Project(s):** baseball
+
+### Decisions
+- Erick accepted his App Store Connect invitation; he is now in the internal testing group “Team” with build 202610061426, and Apple emailed him the install button. Mikey texted him the remaining steps.
+- The group has automatic distribution on, so later uploads reach him with no further step (the setting cannot be changed later).
+
+### Follow-ups
+- [ ] Erick confirms he sees the Diamond Dogs logo, 9 teams, and hears a walk-up song.
+- [ ] Bringing Erick’s games into Mikey’s season stats, after the trip.
+
+### Files
+- [modified] `plan/share-with-teammate.md`, `PROJECT_INDEX.md`: status now “in the testing group, waiting on him to install”
+
+### Context
+The earlier note that Claude cannot work App Store Connect was wrong: it can, through Chrome on a Mac where Mikey has signed in, though it cannot type his password. Most of the session went to driving the wrong Chrome: two are connected to Claude (the laptop’s and another Mac’s, probably the Mini), the laptop’s connected partway through, and the list was not rechecked before Mikey was told his sign-in had not worked. A signed-out page after he says he signed in means the wrong browser; list the browsers again. The app’s permission check also refuses a batch that types and clicks Create in one go; the same steps pass one at a time after Mikey’s explicit yes.
+
+---
+
+## [2026-10-10 15:37] Matthew Glatt added as a second TestFlight tester; new upload stuck
+SESSLOG:[2026-10-10 15:37]
+
+**Project(s):** baseball
+
+### Decisions
+- Matthew Glatt (biggio330@aol.com) is the second tester: Marketing role, in the “Team” test group with Erick. Mikey sent the account invitation himself because Claude is blocked from inviting people; Claude added him to the group.
+- Adding a tester needs no new copy of the app. Both testers have the October 6 copy (202610061426).
+- Build 1, uploaded by hand from an Xcode Product, Archive with no team inside, was expired the same hour.
+
+### Follow-ups
+- [ ] Mikey texts Matthew `plan/teammate-instructions.md`; Matthew and Erick both still show as invited, not installed.
+- [ ] Optional: upload the waiting copy “Scorebook WITH TEAM” (202610101443) from Xcode’s Organizer on the Mac mini. The session “Sharing app with teammate” on the mini was asked to do it and needs Mikey to approve its request to control Xcode.
+- [ ] At the mini: get command-line uploads working again (remove and re-add the account in Xcode, Settings, Accounts), then rerun `tools/upload_to_testflight.sh`.
+- [ ] The main folder on the mini has uncommitted changes from Xcode re-saving the project at 14:53 (`app/Scorebook-Info.plist`, `project.pbxproj`); review and discard them there.
+
+### Files
+- [modified] `plan/share-with-teammate.md` — second tester, what Claude can do in App Store Connect, the broken command-line upload and the two traps
+- [modified] `PROJECT_INDEX.md` — Matthew’s row, Erick’s row
+
+### Context
+The tester was added in the first half hour. The rest went to a new upload Mikey asked for, which was never needed and did not land. The command-line upload that worked on October 6 is now refused on the mini with an account error, from a remote login, from a Terminal window there, and from a Claude session on the mini, while Xcode’s own Organizer still uploads; an early conclusion that Xcode was signed out was wrong. Driving the mini’s screen from the laptop through Screen Sharing got as far as opening the Organizer before the laptop lost its network and then locked.
+
+---
+
+## [2026-10-10 15:50] Game setup: the opponent gets its own screen
+SESSLOG:[2026-10-10 15:50]
+
+**Project(s):** baseball
+
+### Decisions
+- The first setup screen was too long to use without scrolling. It is now two: the opponents, then the date, home or away, innings, start, time limit and championship switch together. Seven steps where there were six.
+- Mikey wants as few taps and as little scrolling as possible. A screen for each small item (ten steps, with the two pitchers split as well) was built first and turned down: it adds a tap per item. Split a screen only when it does not fit.
+- A simulator test now walks the whole setup from “New game” to “Play ball.”
+
+### Follow-ups
+- [ ] Upload the copy with the new setup screens to TestFlight: build 202610101536 is built with the team inside and waiting in Xcode’s Organizer on the Mac mini (Distribute App, TestFlight Internal Only), since command-line uploads are refused there.
+- [ ] The new setup screens are not on Mikey’s phone; he said they need not be for now.
+
+### Files
+- [created] `app/ScorebookUITests/GameSetupWalkthroughTests.swift`
+- [modified] `app/Packages/ScorebookUI/Sources/PregameScreens/` (`GameStep.swift` became `GameSteps.swift`; step numbering in the others), `plan/handoffs/screen-pregame.md`, `plan/share-with-teammate.md`, `PROJECT_INDEX.md`
+
+### Context
+The laptop has no Xcode, so everything was built and tested on the Mac mini over a remote connection, from a throwaway copy. The TestFlight upload Mikey asked for did not go through: signing fails over a remote connection, a background job in the desktop session fixes that but cannot read Dropbox, and once both were worked around the upload was refused with the account error the session before this one had already met and written up in `plan/share-with-teammate.md`: the command line cannot use the Apple account on the Mac mini, though Xcode’s Organizer window still can. This session first read that as Xcode being signed out, which the other session had already ruled out. The Mac mini’s main baseball folder has uncommitted edits to the Xcode project and the app’s settings file that this session did not make and did not touch.
+
+## [2026-10-10 16:40] TestFlight uploads fixed with an App Store Connect key
+SESSLOG:[2026-10-10 16:40]
+
+**Project(s):** baseball
+
+### Decisions
+- Uploads use Mikey’s App Store Connect key (6X6QWG95X7, in `~/.appstoreconnect/private_keys/` on the Mac mini) instead of Xcode’s sign-in, which the command line could no longer use after October 6.
+- The key has no access to Apple’s cloud-managed signing, so an Apple Distribution certificate and the “Scorebook App Store” profile were made through Apple’s API. The certificate’s private key sits in its own keychain, unlocked by the script, because in the login keychain signing stopped for a dialog on the mini’s screen.
+- Build 202610101443 uploaded at 16:11 and is open to the “Team” group. Mikey was added to the group; Matthew Glatt’s invitation was resent twice.
+
+### Follow-ups
+- [ ] Matt finds the TestFlight email (likely AOL spam) and installs.
+- [ ] Back up Mikey’s phone before he installs the TestFlight copy over the one installed from the Mac.
+
+### Files
+- [modified] `tools/upload_to_testflight.sh`, `plan/share-with-teammate.md`, `PROJECT_INDEX.md`
+
+---
+
+## [2026-10-12 19:55] Later fade-in, an Extend button, and the season’s games on teammates’ phones
+SESSLOG:[2026-10-12 19:55]
+
+**Project(s):** baseball
+
+### Decisions
+- The TestFlight copy carries the games saved on Mikey’s phone, from the same phone backup as the team. Each finished game is copied onto a phone once: a phone’s own copy is never replaced, a deleted game stays deleted, and a corrected game in a later copy replaces only one the app itself copied in and nobody changed since (`StarterGames.swift`).
+- The walk-up song stays at a third of full volume until the announcer has finished, then rises over a second and a half and reaches full volume at the hook. Walk-ups with an introduction run a second and a half longer.
+- An Extend button beside a playing walk-up song calls off the automatic fade, bringing the music back if the fade had started. The song then plays until either button fades it, the next pitch is recorded, or the track ends.
+- The button is “Extend”, not “Keep playing”, which is already the answer to “Is the game over?”.
+- Build 202610112217 was uploaded on October 11 at 22:19 and Apple finished processing it. It also carries the seven-step game setup.
+- The whole upload ran from the laptop over a remote login to the Mac mini, with the two workarounds in `plan/share-with-teammate.md`.
+
+### Still Open
+- Should finished games move between phones without the Mac? (recorded in OPEN_QUESTIONS.md)
+
+### Follow-ups
+- [ ] Mikey listens to the fade-in and tries Extend on his own phone. Nobody has heard either on a phone.
+- [ ] Before Mikey installs the TestFlight copy over the one installed from the Mac, back up the phone: the last correction to the October 4 game (Cleary tenth in the starting order) is on the phone and nowhere else.
+- [ ] Erick and Matt tap Update in TestFlight and confirm the October 4 game appears.
+- [ ] Next time the phone is plugged into the Mac: make a fresh backup and upload again, which puts Cleary right in the testers’ box score.
+
+### Files
+- [created] `app/Packages/ScorebookCore/Sources/Storage/StarterGames.swift`, `app/Packages/ScorebookCore/Tests/StorageTests/StarterGamesTests.swift`, `app/Packages/ScorebookUI/Tests/WalkUpAudioTests/KeepPlayingTests.swift`, `OPEN_QUESTIONS.md`
+- [modified] `app/Packages/ScorebookUI/Sources/WalkUpAudio/` (`WalkUpMath.swift`, `StadiumAudioPlayer.swift`), `app/Packages/ScorebookUI/Sources/AtBatScreen/`, `app/Packages/ScorebookCore/Sources/Model/WalkUpAudioService.swift`, `app/Scorebook/` (`StarterTeam.swift`, `GameScreen.swift`, `AppModel.swift`), `tools/upload_to_testflight.sh`, `plan/share-with-teammate.md`, `plan/handoffs/walk-up-audio.md`, `PROJECT_INDEX.md`, `AGENTS.md`, `team/README.md`
+
+### Context
+Three fixes from the first real game. Teammates saw no games because the copy of the app they install carried the team and never the games; the music reached full volume as the announcer finished and covered the end of the name; and there was no way to hold a walk-up song through a delay. Tried and dropped: remembering only a fingerprint of each game offered to a phone, which would have let an upload made from an older backup overwrite the game on the phone it was scored on, so the record also says whether the app copied the game in. The newest phone backup is from just before Cleary was moved into the starting order, so testers see him indented like a substitute until the next upload after a fresh backup. All tests passed on the Mac mini (game logic, the screens, ten whole-app tests, and four new tests that really play a song), and a trial build on a clean simulator showed the game arriving on a new phone and on a phone that had the team already, and staying away once deleted.
+
+## [2026-10-25 09:05] Ed Hunter, current rosters, and the setup and game menu rework
+SESSLOG:[2026-10-25 09:05]
+
+**Project(s):** baseball
+
+### Decisions
+- Both teams get identical batting order and fielders screens; their lineup always starts from every saved name.
+- Skip on every setup step starts the game; lineups are finished later from the game menu’s Rosters, which reuses the setup screens and keeps recorded plays with each batting spot.
+- The game menu is full screen in five groups; Delete this game asks first. Play fixing lives only under Manual adjustment.
+- The Riptide game (called after 3½ innings, October 18) stays saved as called and can be resumed from its box score.
+
+### Follow-ups
+- [ ] Install the second half of the rework (opponent fielders, announcer step, Rosters page, Music and PA, play fixing) when Mikey plugs in the phone after the October 25 game: `SCOREBOOK_DEVICE=00008150-00011C203A40401C tools/install_on_phone.sh` (the script’s own phone search no longer finds the phone).
+
+### Files
+- [created] `plan/handoffs/setup-and-menu-rework.md`, `app/Packages/ScorebookUI/Sources/DesignSystem/PlayerGrid.swift`, `app/Packages/ScorebookUI/Sources/PregameScreens/AnnouncerStep.swift`, `app/Packages/ScorebookUI/Sources/PregameScreens/LineupEditorPage.swift`, `app/Packages/ScorebookCore/Tests/ScoringTests/StartingLineupEditTests.swift`
+- [deleted] `app/Packages/ScorebookUI/Sources/PregameScreens/PitchersStep.swift`
+- [modified] `team/roster.csv`, `team/opponents.csv`, pregame, game changes, at-bat, overview and app shell sources, `PROJECT_INDEX.md`
+
+## [2026-10-26 10:45] Soundboard, Chris’s and Ed’s songs, the El Cajones game corrected
+SESSLOG:[2026-10-26 10:45]
+
+**Project(s):** baseball
+
+### Decisions
+- Soundboard: a speaker button beside the song button, a full-screen grid of 11 sounds from `team/soundboard.csv`; sounds play like warm-up songs, so a pitch fades them.
+- Chris walks up to the Home Depot Beat (was Hard Workin’ Man) and has I’m In Miami Bitch as an extra warm-up song.
+- Ed’s walk-up is the album’s edited version: in the explicit one the word comes at 2:09, 2:19 and in the chorus after 2:29, so no start point near 2:22 avoids it.
+- The October 25 game corrected as in the handoff; installed on the phone.
+
+### Still Open
+- Mikey remembers Bobby driving in Jonathan on a single up the middle; no play in the October 25 record matches (Bobby’s hits: a double in the 3rd and a single in the 7th with nobody on, a single in the 8th moving Allan to second).
+
+### Files
+- [created] `team/soundboard.csv`
+- [modified] `team/roster.csv`, `team/warmup_extras.csv`, `tools/walkup_songs.py`, team loader and import, song library, audio player, batting screen, app shell, pregame batting orders, `team/README.md`, `AGENTS.md`, `plan/handoffs/setup-and-menu-rework.md`
+- Published to mikeyjarrell.com/dogs/ after Mikey confirmed each finding: Rodriguez scoring from first in the 2nd and Chris scoring from first on Darin’s single (a deep hit, Darin slow) stand; Rodriguez and Randall both wear #21; Riptide’s pitcher is unknown.
+- The October 4 Whales game listed six players twice in its own roster (named and number-only, same player), so the box score showed numbers: one entry each now. El Cajones’ hitters typed in by last name were merged with their roster entries in the October 25 game and the saved team, with their numbers, also in `team/opponents.csv`. “Monroy #28” stays unmatched: Daniel Monroy or Salvador Monroy Fuentes.
+
+## [2026-10-26 12:00] Setup screens trimmed, initials and no error names in box scores
+
+- Setup: no “Add to batting order” (the bench’s Bat buttons do it; their lineup got the same bench); the fielders screens are the drawing alone; the player grid shows names only; no note about swapping on the defense check.
+- “Error, nobody moved” left the game menu for an E button in the row with HBP and IBB.
+- Box scores (app and website) print a first initial with every last name, and leave out who made the errors; the team’s error count stays in the line score.
+- The duplicate “Rosas” is off the saved team. Mikey’s 5th-inning double on October 25 is a single with second on the throw. Installed, and the site republished.
+
+### Closed out October 26
+The repository was made public at Mikey’s request; nothing secret is in it (keys and certificates live outside Git on the Mac mini). Everything from these two days is on the phone and accepted to main.
+
+## [2026-11-29 16:45] The November 15 Swingers game corrected, and the app fixes from it
+SESSLOG:[2026-11-29 16:45]
+
+**Project(s):** baseball
+
+### Decisions
+- Games scored on teammates’ phones keep coming in by hand on Mikey’s return; phones will not send games to each other (Mikey, November 29).
+- Once the starter has thrown, someone else put at pitcher on Rosters comes in now, with no question (Mikey, November 29). A warm-up song for a pitcher brought in mid-inning plays only when tapped. Player lists show everyone, with no “Someone else” button.
+- A batter called out for batting out of turn is scored as a putout by the catcher, charged to the batter who went up.
+- Erick walks up to Man! I Feel Like a Woman! (Shania Twain) from the start of the song.
+
+### Files
+- [modified] `app/Packages/ScorebookCore/Sources/Scoring/GameSession.swift`, `app/Packages/ScorebookCore/Tests/ScoringTests/StartingLineupEditTests.swift`, `app/Scorebook/GameScreen.swift`, `app/Packages/ScorebookUI/Sources/AtBatScreen/AtBatScreen.swift`, `app/Packages/ScorebookUI/Sources/GameChanges/PinchHitterSheet.swift`, `app/Packages/ScorebookUI/Sources/PregameScreens/BattingOrderStep.swift`, `app/Packages/ScorebookUI/Sources/PregameScreens/TheirLineupStep.swift`, `team/roster.csv`, `team/opponents.csv`, `team/schedule.md`, `plan/handoffs/setup-and-menu-rework.md`, `PROJECT_INDEX.md`, `OPEN_QUESTIONS.md`
+- The new app and Erick’s song installed, and mikeyjarrell.com/dogs/ republished after Mikey confirmed the post-game findings (both runs from first stand; the Swingers’ starter stays unknown).
+- The corrected game and the Swingers’ saved team copied onto the phone; the phone’s files from before are in `~/Dropbox/baseball/phone-backups/2026-11-29-160024-before-riptide-edits/`.

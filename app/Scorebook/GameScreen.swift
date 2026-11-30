@@ -25,6 +25,7 @@ import WalkUpAudio
 import AtBatScreen
 import PlayEntry
 import GameChanges
+import PregameScreens
 import PostgameScreens
 import BoxScoreText
 
@@ -42,6 +43,8 @@ enum GameSheet: Identifiable, Equatable {
     case songSettings
     case pickSong(PlayerID)
     case gameDetails
+    case lineups
+    case soundboard
     case warmUpSongs(PlayerID)
     /// Record one of our players' names for their announcer introduction.
     case recordName(PlayerID)
@@ -61,13 +64,16 @@ enum GameSheet: Identifiable, Equatable {
 enum GameCover: Identifiable, Equatable {
     /// The in-play sequence, opened from this situation.
     case playEntry(PlayEntryStart, Situation)
-    /// The game overview.
+    /// The game overview, from the Box score button: no fixing.
     case overview
+    /// The play-by-play, from Manual adjustment, to fix plays and pitches.
+    case fixPlays
 
     var id: String {
         switch self {
         case .playEntry(let start, _): "play-\(start)"
         case .overview: "overview"
+        case .fixPlays: "fix-plays"
         }
     }
 }
@@ -172,6 +178,9 @@ struct GameScreen: View {
     /// What the song button shows, from the audio player.
     private var songPlayback: SongPlayback {
         guard let playback = app.audio?.playback else { return .idle }
+        // A walk-up being kept playing shows that way from the moment it is asked for, the
+        // introduction included.
+        if playback.keepsPlaying { return .keptPlaying }
         switch playback.phase {
         case .idle: return .idle
         case .introduction: return .introduction
@@ -225,6 +234,17 @@ struct GameScreen: View {
             sheet = .pickSong(player)
         case .openGameDetails:
             sheet = .gameDetails
+        case .openLineups:
+            sheet = .lineups
+        case .openPlayFixing:
+            cover = .fixPlays
+        case .openSoundboard:
+            sheet = .soundboard
+        case .deleteGame:
+            let id = session.game.id
+            app.audio?.stop()
+            onLeave()
+            Task { await app.deleteGame(id) }
         case .pickWarmUpSongs(let pitcher):
             sheet = .warmUpSongs(pitcher.id)
         case .goHome:
@@ -233,6 +253,8 @@ struct GameScreen: View {
             app.audio?.playWalkUp(for: player, withIntroduction: withIntroduction && app.settings.playIntroductions)
         case .playWarmUp(let player):
             app.audio?.playWarmUp(for: player)
+        case .keepSongPlaying:
+            app.audio?.keepWalkUpPlaying()
         case .stopSong:
             // A two-second fade, the same for walk-up and warm-up songs; a second tap while it
             // fades stops it at once.
@@ -303,6 +325,15 @@ struct GameScreen: View {
             }
         case .gameDetails:
             GameDetailsSheet(context: context, canSwitchHomeAndAway: session.canSwitchHomeAndAway, onFinish: done)
+        case .soundboard:
+            SoundboardSheet()
+        case .lineups:
+            LineupEditorPage(setup: session.setup, onDone: { away, home in
+                sheet = nil
+                Task { await applyRosters(away: away, home: home) }
+            }, onCancel: { sheet = nil })
+            .presentationDetents([.large])
+            .interactiveDismissDisabled()
         case .warmUpSongs(let pitcher):
             if let player = session.setup.player(pitcher), let side = session.setup.side(of: pitcher) {
                 WarmUpSongsSheet(pitcher: player, teamID: session.setup[side].teamID) { sheet = nil }
@@ -392,6 +423,24 @@ struct GameScreen: View {
         }
     }
 
+    /// Puts the lineups fixed on Rosters into the game, one team at a time, and saves anyone
+    /// new to their saved team. Someone else put at pitcher after the starter has thrown comes
+    /// in now, with a pitching change; the starter keeps his innings.
+    private func applyRosters(away: GameTeam, home: GameTeam) async {
+        lastChangeWasUndo = false
+        for (side, team) in [(TeamSide.away, away), (.home, home)] {
+            let before = session.setup[side]
+            guard team.roster != before.roster || team.battingOrder != before.battingOrder || team.defense != before.defense
+                    || team.designatedNonRunners != before.designatedNonRunners || team.fieldingRotations != before.fieldingRotations
+            else { continue }
+            guard await session.editStartingLineup(team, on: side, pitcherTakesOverNow: true) else { return }
+            for player in team.roster where before.player(player.id) != player && !player.isUnnamed {
+                await app.updateSavedPlayer(player, teamID: team.teamID)
+            }
+        }
+        cueOurNextHitter()
+    }
+
     /// Opens the name recorder once the sheet before it has slid away.
     private func openNameRecorder(for id: PlayerID) async {
         try? await Task.sleep(for: .milliseconds(450))
@@ -436,7 +485,9 @@ struct GameScreen: View {
                 }
             }
         case .overview:
-            OverviewPage(session: session, onClose: { cover = nil })
+            OverviewPage(session: session, canFix: false, onClose: { cover = nil })
+        case .fixPlays:
+            OverviewPage(session: session, canFix: true, onClose: { cover = nil })
         }
     }
 
