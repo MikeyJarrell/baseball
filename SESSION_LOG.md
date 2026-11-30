@@ -600,7 +600,7 @@ SESSLOG:[2026-11-29 16:45]
 
 ### Decisions
 - Games scored on teammates’ phones keep coming in by hand on Mikey’s return; phones will not send games to each other (Mikey, November 29).
-- Once the starter has thrown, someone else put at pitcher on Rosters comes in now, with no question (Mikey, November 29). A warm-up song for a pitcher brought in mid-inning plays only when tapped. Player lists show everyone, with no “Someone else” button.
+- Once the starter has thrown, someone else put at pitcher on Rosters comes in now, with no question (Mikey, November 29). A warm-up song for a pitcher brought in mid-inning plays only when tapped. Player lists show everyone, with no “Someone else” button. A hitter added to the bottom of the order gets his own box score line, not an indented one under the last hitter.
 - A batter called out for batting out of turn is scored as a putout by the catcher, charged to the batter who went up.
 - Erick walks up to Man! I Feel Like a Woman! (Shania Twain) from the start of the song.
 
