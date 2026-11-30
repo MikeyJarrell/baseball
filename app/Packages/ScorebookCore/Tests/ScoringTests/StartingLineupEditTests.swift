@@ -47,6 +47,53 @@ struct StartingLineupEditTests {
         #expect(!session.log.entries.contains { $0.needsReview })
     }
 
+    /// The home team's starting lineup with a new player, added on the Rosters page, at pitcher.
+    func withNewPitcher(_ session: GameSession) -> (team: GameTeam, starter: PlayerID, newcomer: Player) {
+        var team = session.setup.home
+        let starter = team.startingPitcher!
+        let newcomer = Player(name: "Blaize", number: "0")
+        team.roster.append(newcomer)
+        team.defense = team.defense.map { $0.position == .pitcher ? FielderAssignment(position: .pitcher, player: newcomer.id) : $0 }
+        return (team, starter, newcomer)
+    }
+
+    @Test("A new pitcher put in on the Rosters page after the starter has thrown can come in now")
+    func newPitcherComesInNow() async throws {
+        let session = try await sessionAfterTwoPlays()
+        let (team, starter, newcomer) = withNewPitcher(session)
+        let swap = session.startingPitcherSwap(in: team, on: .home)
+        #expect(swap?.starter == starter && swap?.replacement == newcomer.id)
+        let thrown = session.situation.tally(for: starter)?.pitches ?? 0
+
+        #expect(await session.editStartingLineup(team, on: .home, pitcherTakesOverNow: true))
+
+        // The starter keeps his start and his pitches; the new pitcher is pitching now.
+        #expect(session.setup.home.startingPitcher == starter)
+        #expect(session.setup.home.player(newcomer.id) != nil)
+        #expect(session.situation.home.pitcher == newcomer.id)
+        #expect(session.situation.tally(for: starter)?.pitches == thrown)
+        #expect(session.situation.tally(for: newcomer.id)?.pitches ?? 0 == 0)
+        #expect(!session.log.entries.contains { $0.needsReview })
+    }
+
+    @Test("A new pitcher put in on the Rosters page can instead have pitched from the start")
+    func newPitcherFromTheStart() async throws {
+        let session = try await sessionAfterTwoPlays()
+        let (team, starter, newcomer) = withNewPitcher(session)
+
+        #expect(await session.editStartingLineup(team, on: .home))
+
+        #expect(session.setup.home.startingPitcher == newcomer.id)
+        #expect(session.situation.tally(for: starter) == nil)
+        #expect((session.situation.tally(for: newcomer.id)?.pitches ?? 0) > 0)
+    }
+
+    @Test("No question about the pitcher when the starter is unchanged")
+    func noSwapWithoutAChange() async throws {
+        let session = try await sessionAfterTwoPlays()
+        #expect(session.startingPitcherSwap(in: session.setup.home, on: .home) == nil)
+    }
+
     @Test("Adding a hitter after the order has come around is refused")
     func noLengthChangeAfterTheOrderTurns() async throws {
         let session = try await sessionAfterTwoPlays(30)

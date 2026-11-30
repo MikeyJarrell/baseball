@@ -5,7 +5,8 @@
 // - The batting order: any number of hitters, dragged into order (or moved with VoiceOver's
 //   actions), a minus button to take someone out, and the non-runner switch. The league allows
 //   two designated non-runners; the header says "1 of 2", and a third asks first, then is allowed.
-// - The bench: everyone who neither bats nor fields, each with a "Bat" button.
+// - Not batting: everyone else, fielders who do not bat with their position, each with a "Bat"
+//   button. Tapping any name, batting or not, opens their name and number to fix.
 
 import SwiftUI
 import Model
@@ -145,24 +146,34 @@ struct BattingOrderStep: View {
 
     private var benchSection: some View {
         Section {
-            if lineup.bench.isEmpty {
-                Text("Everyone is batting or fielding.")
+            if lineup.notBatting.isEmpty {
+                Text("Everyone is batting.")
                     .font(ScorebookFont.body)
                     .foregroundStyle(ScorebookColor.textSecondary)
                     .cardRow()
             }
-            ForEach(lineup.bench) { player in
+            ForEach(lineup.notBatting) { player in
                 HStack(spacing: Spacing.medium) {
                     PlayerNumberBadge(PregameWording.badge(player), look: .ours, size: 36)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(player.displayName).font(ScorebookFont.headline)
-                        if let position = lineup.alternatePosition(of: player.id) {
-                            Text("\(PregameWording.positionName(position)), even innings")
-                                .font(ScorebookFont.caption)
-                                .foregroundStyle(ScorebookColor.textSecondary)
+                    // Tapping the name opens their name and number to fix, batting or not.
+                    Button { editing = player } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(player.displayName).font(ScorebookFont.headline)
+                            if let position = lineup.position(of: player.id) {
+                                Text(PregameWording.positionName(position))
+                                    .font(ScorebookFont.caption)
+                                    .foregroundStyle(ScorebookColor.textSecondary)
+                            } else if let position = lineup.alternatePosition(of: player.id) {
+                                Text("\(PregameWording.positionName(position)), even innings")
+                                    .font(ScorebookFont.caption)
+                                    .foregroundStyle(ScorebookColor.textSecondary)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Edit name and number"))
                     Button {
                         draft.ours.addToOrder(player.id)
                     } label: {
@@ -175,7 +186,7 @@ struct BattingOrderStep: View {
                 .cardRow()
             }
         } header: {
-            SectionHeader(title: "Bench")
+            SectionHeader(title: "Not batting")
         }
     }
 }
